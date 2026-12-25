@@ -1,0 +1,6 @@
+# Setelah training di Google Colab selesai, salin file berikut ke folder ini:
+#   - mobilenet.tflite
+#   - cnn_custom.tflite
+#   - class_names.txt
+#   - training_curves.png
+#   - confusion_matrices.png

@@ -1,0 +1,22 @@
+# Data
+data/raw/*
+!data/raw/.gitkeep
+data/split/*
+!data/split/.gitkeep
+
+# Models (keep small TFLite, ignore big .keras)
+models/*.keras
+models/*.h5
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# IDE
+.vscode/
+.DS_Store
+
+# Jupyter
+.ipynb_checkpoints/
