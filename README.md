@@ -117,7 +117,7 @@ RempahLens/
 ### 1. Clone Repository
 
 ```bash
-git clone https://github.com/<username>/RempahLens.git
+git clone https://github.com/groudhotuljannah02-art/RempahLens.git
 cd RempahLens
 ```
 
