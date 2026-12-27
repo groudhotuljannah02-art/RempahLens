@@ -109,17 +109,19 @@ Rempah-rempah merupakan warisan budaya dan ekonomi bangsa Indonesia yang kaya. D
 
 ### Distribusi Kelas
 
-| Subset | Jumlah File |
-|---|---|
-| Training | 4.556 |
-| Validation | 1.952 |
-| **Total** | **6.508** |
+| Subset | Jumlah File | Batch |
+|---|---|---|
+| Training | 4.556 | 143 batch |
+| Validation | ~976 | 30 batch |
+| Testing | ~976 | 31 batch |
+| **Total** | **6.508** | |
 
 ### Visualisasi Split Data
 
 ```
 Training    70% ████████████████████████████████████████
-Validation  30% ████████████████████
+Validation  15% ████████████
+Testing     15% ████████████
 ```
 
 ### 31 Kelas Rempah
