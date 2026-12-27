@@ -467,13 +467,9 @@ print(f'Confidence: {probabilities[index]:.2%}')
 
 ### 🚀 Coba RempahLens Online
 
-> **Demo publik akan tersedia setelah deployment ke Streamlit Community Cloud.**
->
-> Langkah deploy:
-> 1. Buka [share.streamlit.io](https://share.streamlit.io)
-> 2. Login dengan akun GitHub
-> 3. New app → repo `groudhotuljannah02-art/RempahLens` → `app/app.py`
-> 4. Deploy
+[![Streamlit App](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://rempahlens-ihmgelz3nknvjvjfvirrsa.streamlit.app)
+
+🔗 **[https://rempahlens-ihmgelz3nknvjvjfvirrsa.streamlit.app](https://rempahlens-ihmgelz3nknvjvjfvirrsa.streamlit.app)**
 
 **Demo lokal:** setelah menjalankan Streamlit secara lokal → `http://localhost:8501`
 
