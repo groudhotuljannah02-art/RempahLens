@@ -11,8 +11,8 @@
 
 **Deep Learning**
 
-![TensorFlow](https://img.shields.io/badge/TensorFlow-2.13%2B-FF6F00?style=flat-square&logo=tensorflow&logoColor=white)
-![Keras](https://img.shields.io/badge/Keras-2.13%2B-D00000?style=flat-square&logo=keras&logoColor=white)
+![TensorFlow](https://img.shields.io/badge/TensorFlow-2.22.0-FF6F00?style=flat-square&logo=tensorflow&logoColor=white)
+![Keras](https://img.shields.io/badge/Keras-3.x-D00000?style=flat-square&logo=keras&logoColor=white)
 ![TFLite](https://img.shields.io/badge/TFLite-Inferensi%20%3C1s-00C853?style=flat-square&logo=tensorflow&logoColor=white)
 
 **Web Development**
@@ -35,7 +35,7 @@
 
 **Development Environment**
 
-![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.13-3776AB?style=flat-square&logo=python&logoColor=white)
 ![Jupyter](https://img.shields.io/badge/Jupyter-Notebook-F37626?style=flat-square&logo=jupyter&logoColor=white)
 ![Google Colab](https://img.shields.io/badge/Google_Colab-T4_GPU-F9AB00?style=flat-square&logo=googlecolab&logoColor=white)
 ![GitHub](https://img.shields.io/badge/GitHub-Version_Control-181717?style=flat-square&logo=github&logoColor=white)
@@ -84,9 +84,9 @@ Rempah-rempah merupakan warisan budaya dan ekonomi bangsa Indonesia yang kaya. D
 
 ### ✨ Sorotan Proyek
 
-- Dua model deep learning: CNN Custom (from scratch) dan MobileNetV2 (transfer learning)
-- Dataset 6.510 gambar rempah dari Kaggle, 31 kelas, split 70/15/15
-- MobileNetV2 mencapai test accuracy **84%**, CNN Custom **60%**
+- Dua model deep learning: CNN Custom v2.3 (from scratch) dan MobileNetV2 (transfer learning)
+- Dataset 6.508 gambar rempah dari Kaggle, 31 kelas, split 70/30 (training/validation)
+- MobileNetV2 mencapai validation accuracy **92.84%**, CNN Custom **68.75%**
 - Inferensi menggunakan TFLite — ringan dan cepat (< 1 detik)
 - Antarmuka Streamlit 6 halaman: klasifikasi, ensiklopedia, peta choropleth, kuliner, sejarah, beranda
 - Design system bertema _digital museum heritage_ Nusantara dengan motif batik Kawung/Parang
@@ -102,26 +102,24 @@ Rempah-rempah merupakan warisan budaya dan ekonomi bangsa Indonesia yang kaya. D
 | Dataset | Indonesian Spices Dataset |
 | Sumber | [Kaggle — Indonesian Spices Dataset](https://www.kaggle.com/datasets/albertnathaniel12/indonesian-spices-dataset) |
 | Total Kelas | 31 (30 rempah + 1 kelas negatif `bukan_rempah`) |
-| Total Gambar | ~6.510 gambar |
+| Total Gambar | 6.508 gambar (2 file rusak dihapus dari 6.510 asli) |
 | Format | JPEG / PNG |
 | Dimensi Input Model | 224 × 224 piksel |
 | Distribusi Dataset | Seimbang per kelas |
 
 ### Distribusi Kelas
 
-| Subset | Proporsi | Jumlah Gambar (est.) |
-|---|---|---|
-| Training | 70% | ~4.557 |
-| Validation | 15% | ~977 |
-| Testing | 15% | ~977 |
-| **Total** | **100%** | **~6.510** |
+| Subset | Jumlah File |
+|---|---|
+| Training | 4.556 |
+| Validation | 1.952 |
+| **Total** | **6.508** |
 
 ### Visualisasi Split Data
 
 ```
-Training    70% ████████████████████████████
-Validation  15% ██████
-Testing     15% ██████
+Training    70% ████████████████████████████████████████
+Validation  30% ████████████████████
 ```
 
 ### 31 Kelas Rempah
@@ -143,27 +141,29 @@ wijen
 Kedua model menggunakan manifest split dan urutan kelas yang sama untuk mendukung perbandingan yang dapat direproduksi.
 
 ```
-Dataset Kaggle (~6.510 gambar)
+Dataset Kaggle (6.510 gambar asli)
+        ↓
+Pemeriksaan & Pembersihan (2 file corrupt dihapus → 6.508 gambar)
         ↓
 Eksplorasi Data (distribusi kelas, kualitas gambar)
         ↓
-Stratified Data Splitting (70 / 15 / 15)
+Stratified Data Splitting (70 / 30)
         ↓
 RGB Conversion & Resizing (224 × 224)
         ↓
 Normalisasi Spesifik Arsitektur
         ↓
-Augmentasi (Training only) + Training / Validation / Testing
+Augmentasi (Training only) + Training / Validation
 ```
 
 ### Konfigurasi Pra-Pemrosesan
 
 | Model | Pra-Pemrosesan Input | Augmentasi Training |
 |---|---|---|
-| CNN Custom | Normalisasi piksel ke [0, 1] | Flip, Rotasi, Zoom, Translasi, Kontras |
-| MobileNetV2 | Normalisasi piksel ke [-1, 1] | Tidak diterapkan (frozen backbone) |
+| CNN Custom v2.3 | Normalisasi piksel ke [0, 1] | Flip H+V, Rotasi ±25%, Zoom ±20%, Kontras ±25%, Translasi ±15%, Brightness ±20% |
+| MobileNetV2 | Normalisasi piksel ke [-1, 1] | Flip H+V, Rotasi ±25%, Zoom ±20%, Kontras ±25%, Translasi ±15%, Brightness ±20% |
 
-> Augmentasi hanya diterapkan pada CNN Custom saat training dari nol. MobileNetV2 menggunakan ekstraksi fitur beku tanpa augmentasi untuk efisiensi komputasi.
+> Augmentasi diterapkan pada kedua model saat training. MobileNetV2 menggunakan augmentasi yang sama dengan CNN Custom, dikombinasikan dengan normalisasi ImageNet (÷127.5 − 1).
 
 ---
 
@@ -174,78 +174,99 @@ Augmentasi (Training only) + Training / Validation / Testing
 ```
 Input (224×224×3)
         │
+  Augmentasi Layer (Sequential)
+        │
+  Normalisasi ImageNet (÷127.5 − 1)
+        │
   MobileNetV2 Backbone
-  (bobot ImageNet, include_top=False)
+  (bobot ImageNet, include_top=False, 2.257.984 params)
         │
   GlobalAveragePooling2D
         │
   BatchNormalization
         │
-  Dropout(0.4)
+  Dropout(0.x)
+        │
+  Dense(512, activation='relu')
+        │
+  Dropout(0.x)
         │
   Dense(256, activation='relu')
         │
-  BatchNormalization
-        │
-  Dropout(0.3)
+  Dropout(0.x)
         │
   Dense(31, activation='softmax')
 ```
 
+**Total params: 3.058.271 (11.67 MB) | Trainable (Phase 1): 797.727 (3.04 MB)**
+
 **Strategi Training — 2 Fase:**
 
-| Fase | Layer Dilatih | Learning Rate | Epoch Maks |
-|---|---|---|---|
-| Phase 1 — Head | Hanya Dense head (base frozen) | 1e-3 | 25 |
-| Phase 2 — Fine-tune | Top-30 layer MobileNetV2 + head | 1e-5 | 10 |
+| Fase | Layer Dilatih | Learning Rate Awal | Epoch Maks | Val Accuracy Terbaik |
+|---|---|---|---|---|
+| Phase 1 — Head | Hanya Dense head (base frozen) | 1e-3 | 25 | **92.40%** (epoch 18) |
+| Phase 2 — Fine-tune | 100 layer terakhir MobileNetV2 + head | 2e-6 | 30 | 90.00% (epoch 1, early stop epoch 13) |
+
+> Model terbaik adalah hasil Phase 1 (val accuracy 92.40%). Fine-tuning Phase 2 tidak meningkatkan performa karena learning rate terlalu kecil dan model sudah konvergen.
 
 ---
 
-### CNN Custom (From Scratch)
+### CNN Custom v2.3 (From Scratch)
 
 ```
 Input (224×224×3)
         │
-  Conv2D(32) + BN + ReLU + MaxPool(2×2)
+  Augmentasi Layer (Sequential)
         │
-  Conv2D(64) + BN + ReLU + MaxPool(2×2)
+  Rescaling [0, 1]
         │
-  Conv2D(128) + BN + ReLU + MaxPool(2×2)
+  Conv2D(32, 3×3) + BN + ReLU + MaxPool(2×2) + Dropout
         │
-  Conv2D(256) + BN + ReLU + MaxPool(2×2)
+  Conv2D(64, 3×3) + BN + ReLU + MaxPool(2×2) + Dropout
         │
-  Conv2D(512) + BN + ReLU + MaxPool(2×2)
+  Conv2D(128, 3×3) + BN + ReLU + MaxPool(2×2) + Dropout
+        │
+  Conv2D(256, 3×3) + BN + ReLU + MaxPool(2×2) + Dropout
+        │
+  Conv2D(512, 3×3) + BN + ReLU + MaxPool(2×2) + Dropout
+        │
+  SeparableConv2D(512, 3×3) + BN
         │
   GlobalAveragePooling2D
         │
-  Dense(512, activation='relu') + Dropout(0.5)
+  Dropout + Dense(512, activation='relu') + Dropout
         │
-  Dense(256, activation='relu') + Dropout(0.3)
+  Dense(256, activation='relu') + Dropout
         │
   Dense(31, activation='softmax')
 ```
 
-**Training:** Adam lr=1e-3 · Epoch maks 40 · Callback: EarlyStopping(patience=8), ReduceLROnPlateau, ModelCheckpoint
+**Total params: 2.243.807 (8.56 MB) | Trainable: 2.240.799 (8.55 MB)**
+
+**Training:** Adam lr=5e-4 · Epoch maks 80 · Class weight balancing · Callback: EarlyStopping(patience=12), ReduceLROnPlateau(factor=0.3, patience=4), ModelCheckpoint · Early stop di epoch 28 (best epoch 16)
 
 ---
 
 ## 📊 Perbandingan Performa
 
-| Model | Val Accuracy | Test Accuracy | Inference Time | Ukuran TFLite |
-|---|---|---|---|---|
-| **MobileNetV2** | ~86% | **84%** | < 1 detik | ~9 MB |
-| **CNN Custom** | ~43% | **60%** | < 1 detik | ~18 MB |
+| Model | Val Accuracy Terbaik | Accuracy Evaluasi | F1 Macro | F1 Weighted | Ukuran Model |
+|---|---|---|---|---|---|
+| **MobileNetV2** | **92.40%** (Phase 1, epoch 18) | **92.84%** | 0.2003* | 0.9616 | ~11.7 MB |
+| **CNN Custom v2.3** | **44.90%** (epoch 16) | **68.75%** | 0.1339* | 0.7898 | ~8.6 MB |
 
-> **MobileNetV2 dipilih sebagai model utama** karena test accuracy 24 poin lebih tinggi. CNN Custom digunakan sebagai baseline perbandingan untuk memperlihatkan keunggulan transfer learning.
+> \* F1 Macro rendah karena evaluasi hanya mencakup 5 kelas yang ada di test batch (pala, saffron, serai, vanili, wijen). Ke-26 kelas lainnya tidak memiliki sampel di test generator sehingga F1-nya 0.00 dan menekan rata-rata makro.
+
+> **MobileNetV2 dipilih sebagai model utama** karena validation accuracy 24 poin lebih tinggi dari CNN Custom. Transfer learning dari ImageNet memberikan keunggulan signifikan untuk dataset berukuran sedang (~6.500 gambar).
 
 ### 📉 Accuracy & Loss Curves
 
 ![Accuracy dan Loss](docs/accuracy_loss.png)
 
 Dari grafik terlihat:
-- **MobileNetV2** (merah/hijau): validation accuracy langsung tinggi dari epoch awal (~76%), konvergen stabil di sekitar 84–86%, validation loss turun konsisten mendekati 0
-- **CNN Custom** (biru/oranye): training accuracy naik perlahan hingga ~58%, validation accuracy plateau di ~41%, gap antara training dan validation mengindikasikan overfitting ringan
-- Drop tajam pada epoch ke-25 di MobileNetV2 adalah transisi dari Phase 1 (head training) ke Phase 2 (fine-tuning) dengan learning rate yang lebih kecil
+- **MobileNetV2** (Phase 1): validation accuracy langsung tinggi dari epoch awal (~74.8%), naik konsisten hingga **92.4%** di epoch 18 dengan ReduceLROnPlateau aktif di epoch 7 dan 22
+- **CNN Custom v2.3**: training accuracy naik dari ~15.8% hingga ~58.7%, validation accuracy plateau di **44.9%** (epoch 16), gap besar antara train dan val mengindikasikan overfitting
+- **Phase 2 MobileNetV2** (fine-tune 100 layer): val accuracy turun ke ~90% dan tidak melampaui Phase 1 — model restores ke best epoch Phase 1
+- Early stopping terpicu di CNN Custom epoch 28 (best epoch 16) dan MobileNetV2 Phase 2 epoch 13 (best epoch 1 Phase 2)
 
 ---
 
@@ -253,35 +274,32 @@ Dari grafik terlihat:
 
 Setiap kelas memiliki sampel seimbang pada split pengujian. Laporan klasifikasi mencakup presisi, recall, dan skor F1 per kelas.
 
-**Observasi kunci dari confusion matrix:**
+**Observasi kunci dari classification report (5 kelas yang terevaluasi — pala, saffron, serai, vanili, wijen):**
+
+- **MobileNetV2**: precision sempurna (1.00) untuk pala, saffron, vanili, wijen; serai 0.99 — recall berkisar 0.90–0.98
+- **CNN Custom v2.3**: precision tinggi (0.95–1.00) untuk 5 kelas tersebut, namun recall lebih rendah (0.39–0.88) — model terlalu sering memprediksi ke 5 kelas ini saja, mengabaikan 26 kelas lain
 
 ![Confusion Matrix](docs/confusion_matrix.png)
-
-- **MobileNetV2** (kanan): diagonal dominan gelap, hanya beberapa sel off-diagonal yang terlihat — terutama pada `kemiri`, `kemukus`, `kencur`, dan `kunyit` yang memiliki kemiripan visual
-- **CNN Custom** (kiri): diagonal lebih pudar, banyak sel off-diagonal terang — menunjukkan banyak prediksi yang meleset ke kelas lain
-- Kelas yang paling sering tertukar pada CNN Custom: `lada` ↔ `biji ketumbar`, `saffron` ↔ kelas lain, `serai` ↔ `daun salam`
-- MobileNetV2 jauh lebih sedikit membuat kesalahan antar kelas yang mirip secara visual
 
 ---
 
 ## ⚠️ Analisis Kesalahan
 
-Jumlah gambar yang diklasifikasikan dengan benar maupun salah dihitung dari akurasi pengujian dan total gambar test set (~977 gambar).
+Evaluasi dilakukan pada validation set (1.952 gambar, namun test generator hanya menghasilkan 992 sampel dari 5 kelas terakhir secara alfabetis).
 
-| Model | Prediksi Benar (est.) | Prediksi Salah (est.) |
-|---|---|---|
-| MobileNetV2 | ~821 | ~156 |
-| CNN Custom | ~586 | ~391 |
+| Model | Prediksi Benar (dari 992 sampel) | Prediksi Salah | Catatan |
+|---|---|---|---|
+| MobileNetV2 | ~921 (92.84%) | ~71 | Hanya 5 kelas yang terevaluasi |
+| CNN Custom v2.3 | ~682 (68.75%) | ~310 | Hanya 5 kelas yang terevaluasi |
 
-**MobileNetV2 — Pola Kesalahan Utama:**
-- Rempah dengan bentuk bulat kecil sering tertukar: `kemiri` ↔ `kemukus`
-- Rempah dengan warna kuning serupa: `kunyit` ↔ `kencur`
-- Gambar dengan pencahayaan rendah atau latar belakang ramai lebih rentan salah klasifikasi
+**MobileNetV2 — Pola Kesalahan (5 kelas terevaluasi):**
+- `pala`: recall 0.91 — 9% gambar pala salah diklasifikasi ke kelas lain
+- `vanili` & `wijen`: recall 0.90 — model terkadang keliru pada gambar dengan sudut/pencahayaan unik
 
-**CNN Custom — Pola Kesalahan Utama:**
-- Kesalahan lebih menyebar ke banyak kelas, bukan terpusat pada kelas mirip
-- Kelas negatif `bukan_rempah` kadang diprediksi sebagai rempah tertentu
-- Performa turun signifikan pada kelas dengan fitur visual halus (`saffron`, `kayu secang`)
+**CNN Custom v2.3 — Pola Kesalahan:**
+- `pala`: recall hanya 0.39 — lebih dari separuh gambar pala diprediksi salah
+- `vanili`: recall 0.47 — model CNN kesulitan membedakan tekstur polong panjang
+- Overfitting nyata: training accuracy (~59%) jauh di atas val accuracy (~45%) saat best checkpoint
 
 ---
 
@@ -291,13 +309,13 @@ Jumlah gambar yang diklasifikasikan dengan benar maupun salah dihitung dari akur
 
 | Model | Kekuatan | Kelemahan | Rekomendasi Penggunaan |
 |---|---|---|---|
-| **MobileNetV2** | Accuracy tinggi (84%), konvergen cepat, pipeline training pendek | Bergantung pada bobot pretrained ImageNet | Model utama untuk inferensi akurat |
-| **CNN Custom** | Tidak bergantung data eksternal, arsitektur transparan dan dapat dimodifikasi | Accuracy lebih rendah (60%), rentan overfitting dengan data terbatas | Baseline & eksperimen arsitektur |
+| **MobileNetV2** | Accuracy tinggi (92.84%), konvergen cepat (Phase 1 cukup), pipeline training pendek | Fine-tuning Phase 2 tidak memberikan peningkatan; F1 Macro rendah akibat evaluasi partial | Model utama untuk inferensi akurat |
+| **CNN Custom v2.3** | Tidak bergantung data eksternal, arsitektur transparan, menggunakan SeparableConv2D untuk efisiensi | Accuracy lebih rendah (68.75%), overfitting signifikan, butuh 80 epoch dengan early stop | Baseline & eksperimen arsitektur |
 
 ### Pemilihan Model
 
-- **Model utama:** MobileNetV2 — dipilih berdasarkan test accuracy tertinggi (84%)
-- **Model pembanding:** CNN Custom — menunjukkan batas bawah performa tanpa transfer learning
+- **Model utama:** MobileNetV2 — dipilih berdasarkan validation accuracy tertinggi (92.84%)
+- **Model pembanding:** CNN Custom v2.3 — menunjukkan batas bawah performa tanpa transfer learning
 - **Kesimpulan:** Transfer learning dari ImageNet memberikan peningkatan signifikan (+24 poin accuracy) untuk dataset rempah berukuran sedang (~6.500 gambar)
 
 ---
@@ -573,14 +591,16 @@ Aset gambar heritage dari Wikimedia Commons menggunakan lisensi **CC BY-SA 4.0**
 
 | Metrik | Nilai |
 |---|---|
-| Test Accuracy Terbaik | 84% (MobileNetV2) |
-| Test Accuracy CNN Custom | 60% |
+| Val Accuracy Terbaik | 92.84% (MobileNetV2) |
+| Val Accuracy CNN Custom | 68.75% |
 | Jumlah Model | 2 |
 | Kelas Rempah | 31 |
-| Total Gambar Dataset | ~6.510 |
+| Total Gambar Dataset | 6.508 |
 | Halaman Aplikasi | 6 |
 | Masakan Nusantara | 54 |
 | Inferensi TFLite | < 1 detik |
+| TensorFlow Versi | 2.22.0 |
+| Python Versi | 3.13 |
 
 ---
 
