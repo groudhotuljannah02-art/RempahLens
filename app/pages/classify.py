@@ -13,8 +13,8 @@ from PIL import Image
 from data.spices import SPICES, get_sample_image
 
 MODEL_LABELS = {
-    "mobilenet":  "MobileNetV2 — Transfer Learning  ·  84% akurasi",
-    "cnn_custom": "CNN Custom from Scratch  ·  60% akurasi",
+    "mobilenet":  "MobileNetV2 — Transfer Learning  ·  92.84% akurasi",
+    "cnn_custom": "CNN Custom from Scratch  ·  68.75% akurasi",
 }
 
 MODEL_DESC = {

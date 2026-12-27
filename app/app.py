@@ -91,8 +91,8 @@ with st.sidebar:
             st.session_state["page"] = key
             st.rerun()
     st.markdown("---")
-    st.caption("🤖 CNN Custom: **60%**")
-    st.caption("🤖 MobileNetV2: **84%**")
+    st.caption("🤖 CNN Custom: **68.75%**")
+    st.caption("🤖 MobileNetV2: **92.84%**")
     st.caption("📦 6.510 gambar · 31 kelas")
     st.caption("© 2026 RempahLens · UMM")
 

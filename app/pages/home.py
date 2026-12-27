@@ -74,7 +74,7 @@ def _stats():
         ("🗺️", "37",         "Provinsi"),
         ("📜", "11",         "Peristiwa Sejarah"),
         ("🤖", "2",          "Model AI"),
-        ("🏆", "84%",        "Akurasi Terbaik"),
+        ("🏆", "92.84%",        "Akurasi Terbaik"),
     ]
     cards_html = "".join(f"""
 <div class="rl-stat-card">
