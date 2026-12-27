@@ -103,20 +103,111 @@ div[data-testid="metric-container"] { background: rgba(40,22,8,.55); border: 1px
 
 PARTICLE_EMOJIS = ["🌶️","🌿","🧄","🧅","🌰","🫚","🍃","🌱","🪵","🌸","⚫","🟫","💚","🤍","🔴","⚪","🌾","🫘"]
 
-_ISLANDS = [
-    (110,118,60,20,-28),(175,148,50,16,-18),(225,175,35,14,-10),(340,198,95,24,-6),
-    (248,240,14,9,0),(278,258,12,8,0),(460,128,44,56,0),(500,160,42,44,15),
-    (490,215,20,15,0),(630,148,15,44,25),(645,198,44,24,5),(650,248,18,36,-15),
-    (648,158,10,20,35),(380,240,14,10,0),(390,254,10,7,0),(415,262,10,6,0),
-    (445,268,10,6,0),(480,274,14,7,0),(540,270,18,8,0),(740,100,36,20,-10),
-    (790,190,30,42,0),(825,148,18,12,0),(880,170,44,56,10),(945,230,50,60,0),
+def _poly_path(pts):
+    pts_px = [_project(lat, lon) for lat, lon in pts]
+    return "M" + " L".join(f"{x},{y}" for x, y in pts_px) + " Z"
+
+# Outline pulau dalam koordinat lat/lon asli Bumi — diproyeksikan _project(),
+# sehingga bentuk & posisinya proporsional seperti peta Indonesia sungguhan.
+_ISLAND_POLYGONS = [
+    # SUMATERA — memanjang diagonal Barat-Laut -> Tenggara
+    [(5.9,95.3),(4.6,97.8),(3.2,99.2),(1.6,100.5),(0.4,101.1),(-1.0,102.3),
+     (-2.4,102.5),(-3.7,102.6),(-4.8,103.6),(-5.9,104.4),(-5.6,105.7),
+     (-4.4,105.6),(-3.2,104.2),(-2.0,102.9),(-0.9,101.9),(0.6,100.9),
+     (2.2,99.6),(4.0,98.2),(5.2,96.6)],
+    # JAWA — memanjang Barat -> Timur
+    [(-5.9,105.8),(-6.4,106.8),(-6.6,108.0),(-6.9,109.4),(-6.9,110.5),
+     (-7.3,111.5),(-7.4,112.7),(-7.8,113.6),(-8.2,114.5),(-8.6,114.4),
+     (-8.3,113.3),(-7.8,112.2),(-7.6,111.0),(-7.1,109.6),(-6.8,108.3),
+     (-6.3,107.3),(-5.6,106.2)],
+    # KALIMANTAN — pulau besar megabiodiversitas
+    [(2.0,109.5),(3.2,110.5),(4.1,112.1),(4.5,114.2),(4.4,116.1),(3.6,117.8),
+     (2.4,117.4),(1.4,118.2),(0.6,117.6),(0.2,117.9),(-0.9,117.3),
+     (-2.4,116.3),(-3.5,115.0),(-3.6,114.0),(-2.6,113.1),(-1.4,112.6),
+     (0.0,111.1),(1.2,109.9)],
+    # SULAWESI — lengan utara
+    [(1.7,125.1),(1.3,124.4),(0.6,123.2),(0.2,121.8),(-0.5,120.6),(-1.1,120.7),
+     (-0.7,121.9),(0.0,123.2),(0.9,124.9)],
+    # SULAWESI — badan tengah + lengan timur
+    [(0.1,120.8),(-0.6,120.4),(-1.3,120.9),(-1.6,121.7),(-1.1,122.2),
+     (-1.7,122.6),(-2.5,122.9),(-2.9,123.3),(-2.4,123.7),(-1.3,123.1),
+     (-0.6,122.4),(0.2,121.6)],
+    # SULAWESI — leher utara-badan
+    [(0.3,121.2),(0.7,121.4),(0.5,122.1),(0.0,121.9)],
+    # SULAWESI — badan selatan + lengan tenggara
+    [(-1.1,122.1),(-2.3,122.1),(-3.5,120.9),(-4.7,120.4),(-5.6,120.3),
+     (-5.8,119.3),(-5.0,119.5),(-3.8,119.9),(-2.6,120.3),(-1.6,121.2)],
+    # PAPUA — kepala burung di Barat + badan di Timur
+    [(0.4,132.9),(-0.5,132.0),(-1.5,131.0),(-2.5,130.0),(-3.0,128.5),
+     (-2.5,128.0),(-1.4,129.2),(-0.4,130.3),(0.6,131.5),(1.3,132.2),
+     (1.7,133.1),(2.0,134.1),(1.4,135.0),(-0.2,135.6),(-1.6,136.5),
+     (-2.6,138.0),(-3.2,139.0),(-4.3,138.6),(-3.6,137.4),(-2.5,136.0),
+     (-1.5,134.5),(-0.5,133.6)],
+    # BALI
+    [(-8.15,114.9),(-8.25,115.05),(-8.35,115.25),(-8.45,115.2),(-8.4,115.0),
+     (-8.3,114.7),(-8.2,114.6)],
+    # LOMBOK
+    [(-8.5,116.0),(-8.7,116.3),(-8.8,116.65),(-8.6,116.75),(-8.45,116.4)],
+    # SUMBAWA
+    [(-8.2,116.8),(-8.6,117.2),(-8.9,118.0),(-8.5,118.7),(-8.2,118.2),(-8.1,117.4)],
+    # FLORES
+    [(-8.3,119.8),(-8.6,120.4),(-8.8,121.2),(-8.4,121.65),(-8.2,120.8),(-8.15,120.0)],
+    # SUMBA
+    [(-9.4,119.6),(-9.8,120.3),(-9.4,120.8),(-9.1,120.6),(-9.2,120.0)],
+    # TIMOR — diagonal Barat-Daya -> Timur-Laut
+    [(-9.3,123.6),(-9.6,124.4),(-9.0,125.2),(-8.4,125.2),(-8.3,124.6),(-8.8,124.2)],
+    # HALMAHERA — bentuk huruf K
+    [(1.6,128.1),(1.2,127.6),(0.6,127.5),(0.4,128.1),(-0.4,128.4),
+     (-0.7,127.7),(-1.0,128.0),(-0.5,128.85),(0.5,128.45),(1.2,128.6)],
+    # SERAM
+    [(-2.9,127.8),(-3.2,128.7),(-3.0,130.5),(-2.65,130.4),(-2.8,129.4),(-2.8,128.4)],
+    # BURU
+    [(-3.1,126.0),(-3.5,126.2),(-3.4,126.9),(-3.0,126.9),(-2.9,126.3)],
+]
+
+# Pulau kecil (titik pantulan): lat, lon, radius(px)
+_ISLAND_DOTS = [
+    (0.6,97.9,3.2),      # Nias
+    (-2.5,99.2,3.0),     # Siberut/Mentawai
+    (-1.2,98.6,2.2),     # Pagai
+    (0.5,102.5,2.4),     # Batam/Bintan
+    (-0.9,109.9,2.6),    # Natuna
+    (-2.1,106.1,4.0),    # Bangka
+    (-2.9,107.9,4.0),    # Belitung
+    (-5.8,112.6,2.8),    # Bawean
+    (-6.9,115.5,2.4),    # Kangean
+    (-5.6,132.8,2.8),    # Waigeo
+    (-4.1,135.5,2.6),    # Yapen
+    (0.2,127.3,2.2),     # Morotai
+    (-3.4,125.5,2.0),    # Wetar
+    (-8.3,122.7,2.4),    # Alor
+    (-7.0,124.0,2.0),    # Pantar
+]
+
+_ISLAND_LABELS = [
+    ("SUMATERA", 0.4, 101.3), ("KALIMANTAN", 0.5, 114.2),
+    ("JAWA", -7.3, 110.3), ("SULAWESI", -0.9, 121.5),
+    ("PAPUA", -3.7, 136.5),
 ]
 
 def _islands_svg():
-    return "".join(
-        f'<ellipse cx="{cx}" cy="{cy}" rx="{rx}" ry="{ry}" fill="#1a4d2e" stroke="#2d7a4f" stroke-width="1.2" opacity="0.9" transform="rotate({rot} {cx} {cy})"/>'
-        for cx,cy,rx,ry,rot in _ISLANDS
-    )
+    parts = []
+    for pts in _ISLAND_POLYGONS:
+        parts.append(
+            f'<path d="{_poly_path(pts)}" fill="url(#land)" stroke="#8fd8a8" '
+            f'stroke-width="1" stroke-linejoin="round" opacity="0.95"/>'
+        )
+    for lat, lon, r in _ISLAND_DOTS:
+        x, y = _project(lat, lon)
+        parts.append(f'<circle cx="{x}" cy="{y}" r="{r}" fill="url(#land)" stroke="#8fd8a8" stroke-width="0.6" opacity="0.95"/>')
+    for label, lat, lon in _ISLAND_LABELS:
+        x, y = _project(lat, lon)
+        parts.append(
+            f'<text x="{x}" y="{y}" text-anchor="middle" style="font-size:12px;'
+            f'fill:rgba(255,235,200,.55);letter-spacing:3px;'
+            f"font-family:'Plus Jakarta Sans',sans-serif\">{label}</text>"
+        )
+    return "".join(parts)
 
 def _project(lat, lon, w=1000, h=320):
     x = (lon - 94.0) / (142.0 - 94.0) * w
@@ -144,7 +235,7 @@ def render_indonesia_map(highlight_spice=None):
             if r in REGION_COORDS:
                 c = REGION_COORDS[r]
                 dots.append(_marker_svg(c["lat"], c["lon"], r, "#ff8c42", delay=i*0.25))
-    svg = f'<svg viewBox="0 0 1000 320" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;display:block"><defs><radialGradient id="sea" cx="50%" cy="50%" r="80%"><stop offset="0%" stop-color="#0d1e30"/><stop offset="100%" stop-color="#040a10"/></radialGradient><filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><rect width="1000" height="320" fill="url(#sea)" rx="16"/><text x="500" y="302" text-anchor="middle" fill="rgba(255,220,160,.25)" font-size="11" font-family="Plus Jakarta Sans, sans-serif" letter-spacing="4">PETA REMPAH NUSANTARA</text>{_islands_svg()}<g filter="url(#glow)">{"".join(dots)}</g></svg>'
+    svg = f'<svg viewBox="0 0 1000 320" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;display:block"><defs><radialGradient id="sea" cx="50%" cy="50%" r="80%"><stop offset="0%" stop-color="#0d1e30"/><stop offset="100%" stop-color="#040a10"/></radialGradient><linearGradient id="land" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2e7d4f"/><stop offset="55%" stop-color="#1a5c35"/><stop offset="100%" stop-color="#0f3d22"/></linearGradient><filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><rect width="1000" height="320" fill="url(#sea)" rx="16"/><text x="500" y="302" text-anchor="middle" fill="rgba(255,220,160,.25)" font-size="11" font-family="Plus Jakarta Sans, sans-serif" letter-spacing="4">PETA REMPAH NUSANTARA</text>{_islands_svg()}<g filter="url(#glow)">{"".join(dots)}</g></svg>'
     st.markdown(f'<div class="map-wrapper">{svg}</div>', unsafe_allow_html=True)
 
 def render_particles():
@@ -202,8 +293,17 @@ def render_history_timeline():
     st.markdown(f'<div class="glass-card"><h3 style="color:#ff8c42;margin-bottom:1.2rem">📜 Sejarah Rempah Indonesia</h3><div class="timeline">{"".join(items)}</div></div>', unsafe_allow_html=True)
 
 def render_stats_row():
+    # Baca jumlah kelas dari class_names.txt jika ada
+    import os
+    cn_path = os.path.join(os.path.dirname(__file__), "..", "models", "class_names.txt")
+    if os.path.exists(cn_path):
+        with open(cn_path, encoding="utf-8") as f:
+            n_class = len([l for l in f if l.strip()])
+    else:
+        n_class = len(SPICE_DATA)
+
     col1,col2,col3,col4 = st.columns(4)
-    with col1: st.metric("🌶️ Rempah Dikenali", f"{len(SPICE_DATA)}+")
+    with col1: st.metric("🌶️ Rempah Dikenali", f"{n_class}")
     with col2: st.metric("🍽️ Resep Masakan", f"{len(INDONESIAN_DISHES)}")
     with col3: st.metric("🗺️ Provinsi Dipetakan", "29")
     with col4: st.metric("📜 Fakta Sejarah", f"{len(SPICE_HISTORY_FACTS)}")

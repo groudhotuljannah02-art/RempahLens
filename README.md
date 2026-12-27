@@ -11,7 +11,7 @@
 
 <p align="center">
   <b>Identifikasi rempah-rempah Indonesia secara instan dengan kecerdasan buatan.</b><br/>
-  Didukung Transfer Learning · Peta Interaktif · Ensiklopedia 25 Rempah · Inferensi TFLite < 1 detik
+  Didukung Transfer Learning · Peta Interaktif · Ensiklopedia 31 Rempah · Inferensi TFLite < 1 detik
 </p>
 
 ---
@@ -20,12 +20,12 @@
 
 | Fitur | Keterangan |
 |---|---|
-| 📸 **Scan Rempah** | Upload foto → identifikasi otomatis dengan confidence score |
-| 🗺️ **Peta Interaktif** | Peta SVG Indonesia — sorot daerah asal rempah |
-| 📖 **Ensiklopedia** | 25 rempah lengkap: manfaat, kandungan, sejarah, aroma |
-| 🍜 **Masakan Nusantara** | 16 masakan asli Indonesia beserta rempah utamanya |
-| 📜 **Sejarah Rempah** | Timeline 1511–2011 jalur perdagangan rempah dunia |
-| 🧠 **Tentang Model** | Perbandingan arsitektur & metrik CNN Custom vs MobileNetV2 |
+| 📸 **Klasifikasi AI** | Upload foto → Top-5 prediksi + detail rempah + masakan terkait |
+| 🗺️ **Peta Rempah** | Choropleth GeoJSON provinsi (Plotly) + marker koordinat asli |
+| 📖 **Ensiklopedia** | 31 kelas (30 rempah + 1 kelas negatif) lengkap foto asli dataset |
+| 🍜 **Kuliner Nusantara** | 16 masakan asli Indonesia beserta rempah utamanya |
+| 📜 **Sejarah Rempah** | Timeline 2500 SM–2009 jalur perdagangan rempah dunia |
+| 🎨 **Design System** | Digital museum theme — Playfair Display + Plus Jakarta Sans |
 
 ---
 
@@ -55,12 +55,13 @@ Input (224×224×3)
 
 ## 📊 Hasil Evaluasi
 
-> *Isi setelah training selesai*
+| Model | Test Accuracy | Keterangan |
+|---|---|---|
+| MobileNetV2 (Transfer Learning) | **84%** | Fine-tuning top-30 layers dari ImageNet |
+| CNN Custom (From Scratch) | **60%** | 5 blok Conv dilatih penuh dari nol |
 
-| Model | Test Accuracy | F1-Macro | F1-Weighted | Ukuran TFLite |
-|---|---|---|---|---|
-| MobileNetV2 | — | — | — | ~14 MB |
-| CNN Custom | — | — | — | ~25 MB |
+> Training dilakukan di Google Colab dengan GPU T4, dataset 6.510 gambar, 31 kelas rempah, split 70/15/15.
+> MobileNetV2 dipilih sebagai model utama inferensi karena akurasi lebih tinggi.
 
 ---
 
@@ -69,21 +70,39 @@ Input (224×224×3)
 ```
 RempahLens/
 ├── app/
-│   ├── app.py              # Aplikasi Streamlit utama (6 halaman)
-│   ├── ui_components.py    # Komponen UI: peta SVG, flip card 3D, timeline
-│   └── spice_data.py       # Data 25 rempah, 16 masakan, 29 provinsi
+│   ├── app.py                  # Entry point — router + sidebar navigasi
+│   ├── pages/                  # 6 halaman (home, classify, encyclopedia,
+│   │                           #   map_page, culinary, history)
+│   ├── components/             # layout, map SVG, spice_card
+│   ├── data/                   # spices.py (31 kelas), dishes.py,
+│   │                           #   timeline.py, provinces.py (37 provinsi)
+│   ├── ml/                     # infer.py — inferensi TFLite
+│   ├── styles/                 # theme.py — design system CSS
+│   ├── spice_data.py           # (legacy v1 — tidak dipakai)
+│   └── ui_components.py        # (legacy v1 — tidak dipakai)
+├── geo/
+│   ├── download_geojson.py     # Unduh GeoJSON provinsi dari BIG mirror
+│   └── indonesia_provinces.geojson  # (opsional — hasil unduhan)
 ├── notebooks/
-│   └── training.ipynb      # Notebook training Google Colab
+│   └── training.ipynb          # Notebook training Google Colab
 ├── models/
-│   ├── mobilenet.tflite    # ← taruh di sini setelah training
-│   ├── cnn_custom.tflite   # ← taruh di sini setelah training
-│   └── class_names.txt     # ← dihasilkan otomatis saat training
+│   ├── mobilenet.tflite        # ← taruh di sini setelah training
+│   ├── cnn_custom.tflite       # ← taruh di sini setelah training
+│   └── class_names.txt         # ← dihasilkan otomatis saat training
 ├── data/
-│   └── raw/                # ← taruh dataset Kaggle yang diekstrak di sini
+│   └── raw/                    # ← dataset Kaggle diekstrak di sini
+│       ├── adas/ … wijen/      # 31 folder kelas (foto asli dipakai UI)
 ├── requirements.txt
 ├── .gitignore
 └── README.md
 ```
+
+> **Peta choropleth:** untuk mengaktifkan batas provinsi interaktif, jalankan
+> `python geo/download_geojson.py` sekali. Tanpa file GeoJSON, aplikasi otomatis
+> fallback ke scatter marker koordinat provinsi (tetap proporsional dan informatif).
+>
+> **File legacy:** `app/spice_data.py` dan `app/ui_components.py` berasal dari v1
+> dan tidak diimpor oleh router v2 — aman diabaikan atau dihapus manual.
 
 ---
 

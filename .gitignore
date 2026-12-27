@@ -4,19 +4,32 @@ data/raw/*
 data/split/*
 !data/split/.gitkeep
 
-# Models (keep small TFLite, ignore big .keras)
+# Models (keep TFLite, ignore big .keras/.h5)
 models/*.keras
 models/*.h5
 
 # Python
 __pycache__/
 *.pyc
+*.pyo
 .venv/
 venv/
 
 # IDE
 .vscode/
+.idea/
 .DS_Store
+Thumbs.db
 
 # Jupyter
 .ipynb_checkpoints/
+
+# Aset gambar heritage (besar, tidak perlu di repo)
+assets/heritage/*.jpg
+assets/heritage/*.jpeg
+assets/heritage/*.png
+assets/heritage/*.webp
+
+# Session & temp
+*.tmp
+*.log
